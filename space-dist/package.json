@@ -1,0 +1,25 @@
+{
+  "name": "claimo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claimo: get paid from anywhere with a link and a secret (Fiber Network hackathon prototype)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/src/index.ts",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/src/index.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test \"server/test/*.test.ts\"",
+    "payout:wallet": "node --disable-warning=ExperimentalWarning scripts/gen-hot-wallet.ts",
+    "payout:check": "node --disable-warning=ExperimentalWarning scripts/payout-check.ts",
+    "fiber:keys": "node scripts/gen-node-keys.mjs",
+    "fiber:info": "node --disable-warning=ExperimentalWarning scripts/fiber-info.ts",
+    "fiber:bootstrap": "node --disable-warning=ExperimentalWarning scripts/fiber-bootstrap.ts",
+    "fiber:rebalance": "node --disable-warning=ExperimentalWarning scripts/fiber-rebalance.ts",
+    "fiber:verify": "node --disable-warning=ExperimentalWarning scripts/verify-fiber.ts"
+  },
+  "dependencies": {
+    "@ckb-ccc/core": "1.25.0"
+  }
+}
