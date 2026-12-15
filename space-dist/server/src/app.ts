@@ -6,6 +6,7 @@ import type { Ctx } from './service.ts';
 import * as svc from './service.ts';
 import { AppError } from './errors.ts';
 import { safeEqual } from './crypto.ts';
+import type { Upstream } from './upstream.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -30,7 +31,7 @@ class RateLimiter {
 
 type Handler = (req: IncomingMessage, params: Record<string, string>, body: any, ip: string, url: URL) => Promise<unknown>;
 
-export function createApp(ctx: Ctx): Server {
+export function createApp(ctx: Ctx, upstream?: Upstream): Server {
   const limiter = new RateLimiter();
   setInterval(() => limiter.sweep(), 600_000).unref();
   const routes: { method: string; parts: string[]; handler: Handler }[] = [];
@@ -101,6 +102,32 @@ export function createApp(ctx: Ctx): Server {
     return { ok: true };
   });
 
+  route('GET', '/api/admin/upstream', async (req) => {
+    requireAdmin(req);
+    return upstreamView();
+  });
+  route('POST', '/api/admin/upstream', async (req, _p, body, ip) => {
+    requireAdmin(req);
+    limit(ip, 'admin-upstream', 600, 3600_000);
+    if (!upstream) throw new AppError(400, 'unavailable', 'This server cannot forward requests.');
+    const url = body?.url;
+    if (url === null || url === '') upstream.set(null);
+    else if (typeof url === 'string') {
+      upstream.set(url);
+      await upstream.check();
+    } else throw new AppError(400, 'bad_url', 'Send {"url": "https://..."} or {"url": null}.');
+    return upstreamView();
+  });
+  function upstreamView() {
+    return {
+      enabled: !!upstream,
+      host: upstream?.url ? new URL(upstream.url).host : null,
+      healthy: !!upstream?.healthy,
+      active: !!upstream?.active,
+      checkedAt: upstream?.checkedAt ?? 0,
+    };
+  }
+
   async function readBody(req: IncomingMessage): Promise<any> {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -162,6 +189,19 @@ export function createApp(ctx: Ctx): Server {
         return;
       }
       const parts = url.pathname.split('/').filter(Boolean);
+      if (upstream?.active && !url.pathname.startsWith('/api/admin/')) {
+        const body = req.method === 'POST' ? await readBody(req) : undefined;
+        const out = await upstream.forward(req.method ?? 'GET', url.pathname + url.search, {
+          'x-sender-token': header(req, 'x-sender-token'),
+          'x-forwarded-for': clientIp(req),
+        }, body);
+        res.statusCode = out.status;
+        res.setHeader('Content-Type', out.contentType);
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Claimo-Via', 'live-node');
+        res.end(out.body);
+        return;
+      }
       for (const r of routes) {
         if (r.method !== req.method || r.parts.length !== parts.length) continue;
         const params: Record<string, string> = {};

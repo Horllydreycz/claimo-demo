@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Claimo, connect live node</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  main{max-width:560px;margin:40px auto;padding:0 20px;font-family:'Instrument Sans',system-ui,sans-serif;color:#0E1B3D}
+  label{display:block;margin:16px 0 6px;font-weight:600}
+  input{width:100%;padding:10px;border:1px solid #0E1B3D;border-radius:6px;font:inherit;box-sizing:border-box}
+  button{margin:16px 8px 0 0;padding:10px 16px;border:0;border-radius:6px;background:#1F4FD8;color:#fff;font:inherit;cursor:pointer}
+  button.alt{background:#fff;color:#0E1B3D;border:1px solid #0E1B3D}
+  pre{background:#f3f3f3;padding:12px;border-radius:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect the live node</h1>
+  <p>Paste the public address of the Claimo copy running on your PC. While it answers, this site forwards requests to it. Otherwise this site stays in simulated mode.</p>
+  <label for="t">Admin token</label>
+  <input id="t" type="password" autocomplete="off">
+  <label for="u">Live address (https://….trycloudflare.com)</label>
+  <input id="u" type="url" placeholder="https://example.trycloudflare.com" autocomplete="off">
+  <button id="connect">Connect</button><button id="disconnect" class="alt">Disconnect</button><button id="refresh" class="alt">Check status</button>
+  <pre id="out">Not checked yet.</pre>
+</main>
+<script src="/connect.js"></script>
+</body>
+</html>

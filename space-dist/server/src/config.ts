@@ -13,7 +13,8 @@ function loadEnv(path: string): void {
     if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
   }
 }
-loadEnv(join(root, '.env'));
+// The test runner must not pick up the local demo settings in .env.
+if (!process.env.NODE_TEST_CONTEXT) loadEnv(join(root, '.env'));
 
 const str = (k: string, d = ''): string => {
   const v = process.env[k];
@@ -61,6 +62,11 @@ export const config = {
   keyIsEphemeral: !keyHex,
   adminToken: str('ADMIN_TOKEN'),
   allowReset: bool('ALLOW_RESET'),
+
+  // Optional: forward API calls to a live copy elsewhere (see server/src/upstream.ts).
+  upstreamUrl: str('UPSTREAM_URL'),
+  upstreamAllow: str('UPSTREAM_ALLOW', '.trycloudflare.com').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+  upstreamInsecure: bool('UPSTREAM_INSECURE'),
 
   // Real Fiber nodes report a 4 hour TLC expiry delta, which bounds how long a payment can be held.
   // Until `npm run fiber:verify` proves longer holds work, real mode defaults to 3 hours.
